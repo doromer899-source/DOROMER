@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+	<html lang="he" dir="rtl">
+	<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>🌟 עולם מתקדם - משחק מטורף 🌟</title>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+	<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+	* {
+		margin: 0;
+		padding: 0;
+		box-sizing: border-box;
+	}
+
+body {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	font-family: 'Orbitron', Arial, sans-serif;
+	background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+	cursor: none;
+}
+
+#gameContainer {
+	width: 100vw;
+	height: 100vh;
+	position: relative;
+}
+
+#hud {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	z-index: 10;
+}
+
+#crosshair {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	width: 40px;
+	height: 40px;
+	border: 3px solid #00ff88;
+	border-radius: 50%;
+	box-shadow: 0 0 30px #00ff88, inset 0 0 20px rgba(0,255,136,0.3);
+	animation: crosshairPulse 2s ease-in-out infinite;
+}
+
+@keyframes crosshairPulse {
+	0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+	50% { transform: translate(-50%, -50%) scale(1.3); opacity: 1; }
+}
+
+#ui {
+	position: absolute;
+	top: 30px;
+	right: 30px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	pointer-events: all;
+}
+
+	.ui-button {
+		width: 80px;
+		height: 80px;
+		border: none;
+		border-radius: 20px;
+		background: linear-gradient(145deg, #1e3c72, #2a5298);
+		color: #ffffff;
+		font-size: 32px;
+		cursor: pointer;
+		box-shadow: 
+		0 10px 20px rgba(0,0,0,0.4),
+		inset 0 3px 6px rgba(255,255,255,0.1);
+		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		position: relative;
+		overflow: hidden;
+	}
+
+	.ui-button::before {
+		content: '';
+		position: absolute;
+		top: -50%;
+		left: -50%;
+		width: 200%;
+		height: 200%;
+		background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+		transform: rotate(45deg);
+		transition: all 0.5s;
+		opacity: 0;
+	}
+
+	.ui-button:hover {
+		transform: translateY(-5px) scale(1.1);
+		box-shadow: 
+		0 15px 30px rgba(0,0,0,0.5),
+		0 0 30px rgba(0,255,136,0.4);
+	}
+
+	.ui-button:hover::before {
+		opacity: 1;
+		animation: shimmer 1s ease-out;
+	}
+
+@keyframes shimmer {
+	0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+	100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+}
+
+	.ui-button.active {
+		background: linear-gradient(145deg, #00ff88, #00bfff);
+		animation: activeButtonPulse 2s ease-in-out infinite;
+		box-shadow: 0 0 50px rgba(0,255,136,1);
+	}
+
+@keyframes activeButtonPulse {
+	0%, 100% { box-shadow: 0 0 50px rgba(0,255,136,1); }
+	50% { box-shadow: 0 0 80px rgba(0,255,136,1), 0 0 100px rgba(0,191,255,0.8); }
+}
+
+#statusPanel {
+	position: absolute;
+	top: 30px;
+	left: 30px;
+	background: linear-gradient(145deg, rgba(0,0,0,0.95), rgba(20,20,40,0.95));
+	border: 3px solid #00ff88;
+	border-radius: 20px;
+	padding: 25px;
+	min-width: 320px;
+	pointer-events: all;
+	box-shadow: 
+		0 15px 40px rgba(0,0,0,0.6),
+	inset 0 2px 10px rgba(0,255,136,0.1);
+	backdrop-filter: blur(15px);
+}
+
+	.status-item {
+		display: flex;
+		align-items: center;
+		margin: 12px 0;
+		color: #ffffff;
+		font-size: 16px;
+		font-weight: 500;
+	}
+
+	.status-icon {
+		margin-left: 15px;
+		font-size: 20px;
+		width: 25px;
+		text-shadow: 0 0 10px currentColor;
+	}
+
+#deathMessage {
+	position: fixed;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	background: linear-gradient(145deg, rgba(255,0,0,0.95), rgba(139,0,0,0.95));
+	border: 4px solid #ff0000;
+	border-radius: 25px;
+	padding: 40px;
+	color: white;
+	font-size: 28px;
+	text-align: center;
+	z-index: 1000;
+	display: none;
+	animation: deathShake 0.8s ease-in-out infinite;
+	box-shadow: 0 0 100px rgba(255,0,0,0.8);
+}
+
+@keyframes deathShake {
+	0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+	25% { transform: translate(-50%, -50%) rotate(-2deg) scale(1.05); }
+	75% { transform: translate(-50%, -50%) rotate(2deg) scale(1.05); }
+}
+
+#controls {
+	position: absolute;
+	bottom: 30px;
+	left: 30px;
+	background: linear-gradient(145deg, rgba(0,0,0,0.95), rgba(20,20,40,0.95));
+	border: 3px solid #00bfff;
+	border-radius: 20px;
+	padding: 25px;
+	color: #ffffff;
+	max-width: 380px;
+	pointer-events: all;
+	box-shadow: 
+		0 15px 40px rgba(0,0,0,0.6),
+	inset 0 2px 10px rgba(0,191,255,0.1);
+	backdrop-filter: blur(15px);
+}
+
+	.control-group {
+		margin: 15px 0;
+	}
+
+	.control-title {
+		color: #00bfff;
+		font-weight: bold;
+		margin-bottom: 10px;
+		text-transform: uppercase;
+		letter-spacing: 2px;
+		text-shadow: 0 0 15px #00bfff;
+	}
+
+	.control-item {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin: 8px 0;
+		font-size: 14px;
+	}
+
+	.key {
+		background: linear-gradient(145deg, #333, #555);
+		padding: 4px 10px;
+		border-radius: 8px;
+		font-family: monospace;
+		font-weight: bold;
+		color: #00ff88;
+		border: 2px solid #666;
+		box-shadow: 0 3px 6px rgba(0,0,0,0.3);
+		text-shadow: 0 0 10px #00ff88;
+	}
+
+	/* בקרות טלפון מטורפות */
+	#mobileControls {
+		position: fixed;
+		bottom: 0;
+		width: 100%;
+		height: 200px;
+		pointer-events: none;
+		z-index: 1000;
+		background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.3) 100%);
+	}
+
+	.mobile-visible { display: none; }
+
+#joystickArea {
+	position: absolute;
+	left: 30px;
+	bottom: 30px;
+	width: 150px;
+	height: 150px;
+	pointer-events: all;
+}
+
+#joystick {
+	width: 150px;
+	height: 150px;
+	background: radial-gradient(circle, rgba(0,255,136,0.2) 0%, rgba(0,0,0,0.6) 100%);
+	border: 4px solid #00ff88;
+	border-radius: 50%;
+	position: relative;
+	box-shadow: 
+		0 0 30px rgba(0,255,136,0.5),
+	inset 0 0 20px rgba(0,255,136,0.1);
+}
+
+#joystickHandle {
+	width: 50px;
+	height: 50px;
+	background: linear-gradient(145deg, #00ff88, #00bfff);
+	border-radius: 50%;
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	box-shadow: 
+		0 5px 15px rgba(0,0,0,0.4),
+	0 0 25px rgba(0,255,136,0.8);
+}
+
+#mobileButtons {
+	position: absolute;
+	right: 30px;
+	bottom: 30px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	pointer-events: all;
+}
+
+	.mobile-btn {
+		width: 80px;
+		height: 80px;
+		border: none;
+		border-radius: 50%;
+		color: white;
+		font-size: 32px;
+		font-weight: bold;
+		cursor: pointer;
+		box-shadow: 
+		0 8px 16px rgba(0,0,0,0.4),
+		0 0 20px rgba(255,255,255,0.2);
+		transition: all 0.3s ease;
+	}
+
+#jumpBtn {
+	background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+}
+
+#runBtn {
+	background: linear-gradient(145deg, #4ecdc4, #44a08d);
+}
+
+#voiceBtn {
+	background: linear-gradient(145deg, #a855f7, #7c3aed);
+}
+
+	.mobile-btn:active {
+		transform: scale(0.9);
+		box-shadow: 0 0 40px currentColor;
+	}
+
+	/* וויס צ'אט */
+#voiceChat {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	background: linear-gradient(145deg, rgba(168,85,247,0.95), rgba(124,58,237,0.95));
+	border: 3px solid #a855f7;
+	border-radius: 20px;
+	padding: 30px;
+	color: white;
+	text-align: center;
+	z-index: 2000;
+	display: none;
+	box-shadow: 0 0 80px rgba(168,85,247,0.8);
+}
+
+#voiceStatus {
+	font-size: 24px;
+	margin-bottom: 20px;
+	text-shadow: 0 0 15px #a855f7;
+}
+
+	.voice-wave {
+		width: 200px;
+		height: 60px;
+		background: rgba(255,255,255,0.1);
+		border-radius: 30px;
+		margin: 20px auto;
+		position: relative;
+		overflow: hidden;
+	}
+
+	.wave-bar {
+		position: absolute;
+		bottom: 0;
+		width: 4px;
+		background: linear-gradient(180deg, #00ff88, #00bfff);
+		border-radius: 2px;
+		animation: waveAnimation 1s ease-in-out infinite;
+	}
+
+@keyframes waveAnimation {
+	0%, 100% { height: 10px; }
+	50% { height: 50px; }
+}
+
+@media (max-width: 768px) {
+	.mobile-visible { display: block; }
+	body { cursor: default; }
+	#crosshair { display: none; }
+}
+	</style>
+	</head>
+	<body>
+	<div id="gameContainer">
+	<div id="hud">
+	<div id="crosshair"></div>
+	</div>
+
+	<div id="deathMessage">
+	<h2>💀 אוף! מתת! 💀</h2>
+	<p>יצאת מהמפה ונפלת לתהום...</p>
+	<p style="margin-top: 15px;">חוזר להתחלה בעוד <span id="countdown">3</span> שניות</p>
+	</div>
+
+	<div id="statusPanel">
+	<div style="color: #00ff88; font-weight: bold; margin-bottom: 20px; font-size: 18px; text-shadow: 0 0 15px #00ff88;">📊 מצב שחקן מתקדם</div>
+	<div class="status-item">
+	<span class="status-icon">📍</span>
+	<span>מיקום: <span id="position">0, 0, 0</span></span>
+	</div>
+	<div class="status-item">
+	<span class="status-icon">⚡</span>
+	<span>מצב: <span id="status">על הקרקע</span></span>
+	</div>
+	<div class="status-item">
+	<span class="status-icon">🎯</span>
+	<span>מהירות: <span id="speed">0.0</span></span>
+	</div>
+	<div class="status-item">
+	<span class="status-icon">⏱️</span>
+	<span>זמן משחק: <span id="gameTime">00:00</span></span>
+	</div>
+	<div class="status-item">
+	<span class="status-icon">💀</span>
+	<span>מקום במפה: <span id="mapBounds">בטוח</span></span>
+	</div>
+	<div class="status-item">
+	<span class="status-icon">👥</span>
+	<span>שחקנים: <span id="playerCount">1/10</span></span>
+	</div>
+	<div class="status-item">
+	<span class="status-icon">🎤</span>
+	<span>וויס: <span id="voiceStatus">כבוי</span></span>
+	</div>
+	</div>
+
+	<div id="ui">
+	<button class="ui-button" id="voiceButton" title="וויס צ'אט">🎤</button>
+	<button class="ui-button" id="settingsButton" title="הגדרות">⚙️</button>
+	<button class="ui-button" id="mapButton" title="מפה">🗺️</button>
+	</div>
+
+	<!-- וויס צ'אט -->
+	<div id="voiceChat">
+	<div id="voiceStatus">🎤 מקשיב...</div>
+	<div class="voice-wave">
+	<div class="wave-bar" style="left: 10px; animation-delay: 0s;"></div>
+	<div class="wave-bar" style="left: 20px; animation-delay: 0.1s;"></div>
+	<div class="wave-bar" style="left: 30px; animation-delay: 0.2s;"></div>
+	<div class="wave-bar" style="left: 40px; animation-delay: 0.3s;"></div>
+	<div class="wave-bar" style="left: 50px; animation-delay: 0.4s;"></div>
+	</div>
+	<p>אמור משהו כמו "קדימה", "קפוץ", "עצור"</p>
+	<button onclick="closeVoiceChat()" style="margin-top: 20px; padding: 10px 20px; background: rgba(255,255,255,0.2); border: 2px solid white; border-radius: 10px; color: white;">סגור</button>
+	</div>
+
+	<!-- בקרות טלפון מטורפות -->
+	<div id="mobileControls" class="mobile-visible">
+	<div id="joystickArea">
+	<div id="joystick">
+	<div id="joystickHandle"></div>
+	</div>
+	</div>
+
+	<div id="mobileButtons">
+	<button id="voiceBtn" class="mobile-btn">🎤</button>
+	<button id="jumpBtn" class="mobile-btn">🦘</button>
+	<button id="runBtn" class="mobile-btn">🏃</button>
+	</div>
+	</div>
+
+	<div id="controls">
+	<div class="control-group">
+	<div class="control-title">🎮 בקרות תנועה</div>
+	<div class="control-item">
+	<span>קדימה/אחורה</span>
+	<div><span class="key">W</span> <span class="key">S</span></div>
+	</div>
+	<div class="control-item">
+	<span>צדדים</span>
+	<div><span class="key">A</span> <span class="key">D</span></div>
+	</div>
+	<div class="control-item">
+	<span>קפיצה</span>
+	<div><span class="key">SPACE</span></div>
+	</div>
+	<div class="control-item">
+	<span>ריצה מהירה</span>
+	<div><span class="key">SHIFT</span></div>
+	</div>
+	</div>
+
+	<div class="control-group">
+	<div class="control-title">🎤 בקרת קול</div>
+	<div class="control-item">
+	<span>הפעל וויס</span>
+	<div><span class="key">V</span></div>
+	</div>
+	<div class="control-item">
+	<span>פקודות: "קדימה", "קפוץ"</span>
+	</div>
+	</div>
+
+	<div class="control-group">
+	<div class="control-title">✈️ מצבי מיוחדים</div>
+	<div class="control-item">
+	<span>טיסה</span>
+	<div><span class="key">קפיצה x2</span></div>
+	</div>
+	<div class="control-item">
+	<span>יציאה מטיסה</span>
+	<div><span class="key">C</span></div>
+	</div>
+	</div>
+
+	<div class="control-group">
+	<div class="control-title">📱 טלפון</div>
+	<div class="control-item">
+	<span>ג'ויסטיק ווירטואלי + וויס</span>
+	</div>
+	</div>
+	</div>
+	</div>
+
+	<script>
+// משתנים גלובליים מתקדמים
+let scene, camera, renderer, player, ground;
+let keys = {};
+let mouse = { x: 0, y: 0 };
+let isFlying = false;
+let jumpCount = 0;
+let velocity = { x: 0, y: 0, z: 0 };
+let gameTime = 0;
+let isRunning = false;
+let isWalking = false;
+let walkingPhase = 0;
+let isDead = false;
+let spawnPoint = { x: 0, y: 3, z: 0 };
+let gameStartTime;
+
+// גבולות המפה
+const WORLD_SIZE = 300;
+const DEATH_Y = -30;
+
+// יצורים ושחקנים
+let otherPlayers = [];
+let particles = [];
+
+// וייס צ'אט
+let recognition;
+let isVoiceActive = false;
+
+// בקרות טלפון
+const isMobile = /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+let mobileControls = {
+	joystick: { x: 0, y: 0, active: false },
+	run: false,
+	jump: false
+};
+
+function init() {
+	console.log('🚀 יוצר עולם מטורף ברמת APP STORE...');
+
+	// סצנה מתקדמת עם אפקטים
+	scene = new THREE.Scene();
+	scene.fog = new THREE.Fog(0x89CFF0, 30, WORLD_SIZE);
+
+	// שמים מטורפים עם שיפוע
+	const skyGeometry = new THREE.SphereGeometry(WORLD_SIZE * 1.5, 32, 32);
+	const skyMaterial = new THREE.ShaderMaterial({
+		uniforms: {
+			topColor: { value: new THREE.Color(0x0077be) },
+			bottomColor: { value: new THREE.Color(0x89CFF0) },
+			offset: { value: 33 },
+			exponent: { value: 0.6 }
+		},
+		vertexShader: `
+		varying vec3 vWorldPosition;
+		void main() {
+			vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+			vWorldPosition = worldPosition.xyz;
+			gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+		}
+		`,
+		fragmentShader: `
+		uniform vec3 topColor;
+		uniform vec3 bottomColor;
+		uniform float offset;
+		uniform float exponent;
+		varying vec3 vWorldPosition;
+		void main() {
+			float h = normalize(vWorldPosition + offset).y;
+			gl_FragColor = vec4(mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0)), 1.0);
+		}
+		`,
+		side: THREE.BackSide
+	});
+	const sky = new THREE.Mesh(skyGeometry, skyMaterial);
+	scene.add(sky);
+
+	// מצלמה מתקדמת
+	camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, WORLD_SIZE * 2);
+	camera.position.set(0, 20, 25);
+
+	// רנדרר מתקדם עם אפקטים
+	renderer = new THREE.WebGLRenderer({ 
+		antialias: true, 
+		alpha: true,
+		powerPreference: "high-performance"
+	});
+	renderer.setSize(window.innerWidth, window.innerHeight);
+	renderer.shadowMap.enabled = true;
+	renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+	renderer.toneMapping = THREE.ACESFilmicToneMapping;
+	renderer.toneMappingExposure = 0.9;
+	renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+	document.getElementById('gameContainer').appendChild(renderer.domElement);
+
+	// תאורה מתקדמת עם צללים
+	const ambientLight = new THREE.AmbientLight(0x404040, 0.7);
+	scene.add(ambientLight);
+
+	const directionalLight = new THREE.DirectionalLight(0xffffff, 1.8);
+	directionalLight.position.set(100, 100, 50);
+	directionalLight.castShadow = true;
+	directionalLight.shadow.mapSize.width = 2048;
+	directionalLight.shadow.mapSize.height = 2048;
+	directionalLight.shadow.camera.near = 1;
+	directionalLight.shadow.camera.far = WORLD_SIZE;
+	directionalLight.shadow.camera.left = -WORLD_SIZE/3;
+	directionalLight.shadow.camera.right = WORLD_SIZE/3;
+	directionalLight.shadow.camera.top = WORLD_SIZE/3;
+	directionalLight.shadow.camera.bottom = -WORLD_SIZE/3;
+	scene.add(directionalLight);
+
+	createAdvancedTerrain();
+	createAdvancedPlayer();
+	createEnvironment();
+	createOtherPlayers();
+	createParticleSystem();
+
+	setupEventListeners();
+	if (isMobile) setupMobileControls();
+		setupVoiceChat();
+
+		gameStartTime = Date.now();
+		animate();
+
+		console.log('✅ עולם מטורף מוכן! ברמת AAA!');
+		}
+
+	function createAdvancedTerrain() {
+		// דשא מתקדם ויפה
+		const groundGeometry = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 50, 50);
+		const groundMaterial = new THREE.MeshLambertMaterial({ 
+			color: 0x228B22,
+			transparent: true,
+			opacity: 0.9
+		});
+
+		// הוספת וריאציה קלה לדשא
+		const vertices = groundGeometry.attributes.position.array;
+		for (let i = 0; i < vertices.length; i += 3) {
+			vertices[i + 2] += (Math.random() - 0.5) * 2; // וריאציה קלה
+			}
+			groundGeometry.attributes.position.needsUpdate = true;
+			groundGeometry.computeVertexNormals();
+
+			ground = new THREE.Mesh(groundGeometry, groundMaterial);
+			ground.rotation.x = -Math.PI / 2;
+			ground.receiveShadow = true;
+			scene.add(ground);
+
+			// מים כחולים מטורפים
+			const waterGeometry = new THREE.PlaneGeometry(WORLD_SIZE * 1.5, WORLD_SIZE * 1.5);
+			const waterMaterial = new THREE.MeshPhongMaterial({ 
+				color: 0x006994,
+				transparent: true,
+				opacity: 0.7,
+				shininess: 100
+			});
+			const water = new THREE.Mesh(waterGeometry, waterMaterial);
+			water.rotation.x = -Math.PI / 2;
+			water.position.y = -10;
+			scene.add(water);
+			}
+
+		function createAdvancedPlayer() {
+			player = new THREE.Group();
+
+			// גוף מתקדם עם חומרים יפים
+			const bodyGeometry = new THREE.CylinderGeometry(0.6, 0.6, 2.2);
+			const bodyMaterial = new THREE.MeshPhongMaterial({ 
+				color: 0x3498db,
+				shininess: 100,
+				transparent: true,
+				opacity: 0.95
+			});
+			const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+			body.position.y = 1.5;
+			body.castShadow = true;
+			player.add(body);
+
+			// ראש מתקדם
+			const headGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+			const headMaterial = new THREE.MeshPhongMaterial({ 
+				color: 0xffdbac,
+				shininess: 80
+			});
+			const head = new THREE.Mesh(headGeometry, headMaterial);
+			head.position.y = 3.2;
+			head.castShadow = true;
+			player.add(head);
+
+			// עיניים מאירות
+			const eyeGeometry = new THREE.SphereGeometry(0.12, 8, 8);
+			const eyeMaterial = new THREE.MeshPhongMaterial({ 
+				color: 0x00ffff,
+				emissive: 0x004444
+			});
+
+			const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+			leftEye.position.set(-0.25, 3.3, 0.7);
+			player.add(leftEye);
+
+			const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+			rightEye.position.set(0.25, 3.3, 0.7);
+			player.add(rightEye);
+
+			// ידיים
+			const armGeometry = new THREE.CylinderGeometry(0.15, 0.15, 1.2);
+			const armMaterial = new THREE.MeshPhongMaterial({ color: 0xffdbac });
+
+			const leftArm = new THREE.Mesh(armGeometry, armMaterial);
+			leftArm.position.set(-0.9, 2, 0);
+			leftArm.castShadow = true;
+			player.add(leftArm);
+
+			const rightArm = new THREE.Mesh(armGeometry, armMaterial);
+			rightArm.position.set(0.9, 2, 0);
+			rightArm.castShadow = true;
+			player.add(rightArm);
+
+			// רגליים
+			const legGeometry = new THREE.CylinderGeometry(0.18, 0.18, 1.4);
+			const legMaterial = new THREE.MeshPhongMaterial({ color: 0x2c3e50 });
+
+			const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
+			leftLeg.position.set(-0.25, 0.7, 0);
+			leftLeg.castShadow = true;
+			player.add(leftLeg);
+
+			const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
+			rightLeg.position.set(0.25, 0.7, 0);
+			rightLeg.castShadow = true;
+			player.add(rightLeg);
+
+			player.position.set(spawnPoint.x, spawnPoint.y, spawnPoint.z);
+			scene.add(player);
+			}
+
+			function createEnvironment() {
+				// עצים מתקדמים
+				for (let i = 0; i < 80; i++) {
+					const treeGroup = new THREE.Group();
+
+					// גזע
+					const trunkGeometry = new THREE.CylinderGeometry(0.8, 1.5, 8);
+					const trunkMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+					const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+					trunk.position.y = 4;
+					trunk.castShadow = true;
+					treeGroup.add(trunk);
+
+					// עלווה
+					const leavesGeometry = new THREE.SphereGeometry(5, 8, 6);
+					const leavesMaterial = new THREE.MeshLambertMaterial({ color: 0x228B22 });
+					const leaves = new THREE.Mesh(leavesGeometry, leavesMaterial);
+					leaves.position.y = 10;
+					leaves.castShadow = true;
+					treeGroup.add(leaves);
+
+					// מיקום אקראי
+					const angle = Math.random() * Math.PI * 2;
+					const distance = 30 + Math.random() * (WORLD_SIZE/3);
+					treeGroup.position.set(
+						Math.cos(angle) * distance,
+						0,
+						Math.sin(angle) * distance
+					);
+
+					scene.add(treeGroup);
+					}
+
+					// בניינים מטורפים
+					for (let i = 0; i < 10; i++) {
+						const buildingGeometry = new THREE.BoxGeometry(
+							5 + Math.random() * 5,
+							10 + Math.random() * 20,
+							5 + Math.random() * 5
+						);
+						const buildingMaterial = new THREE.MeshLambertMaterial({ 
+							color: new THREE.Color().setHSL(Math.random(), 0.5, 0.5)
+						});
+						const building = new THREE.Mesh(buildingGeometry, buildingMaterial);
+
+						const angle = Math.random() * Math.PI * 2;
+						const distance = 50 + Math.random() * 100;
+						building.position.set(
+							Math.cos(angle) * distance,
+							building.geometry.parameters.height / 2,
+							Math.sin(angle) * distance
+						);
+						building.castShadow = true;
+						scene.add(building);
+						}
+						}
+
+				function createOtherPlayers() {
+					const numPlayers = Math.floor(Math.random() * 4) + 2;
+					const colors = [0xe74c3c, 0x9b59b6, 0xf39c12, 0x27ae60, 0xe67e22, 0x3498db];
+
+					for(let i = 0; i < numPlayers; i++) {
+						const color = colors[i % colors.length];
+						const otherPlayer = createPlayerModel(color);
+
+						const angle = (i / numPlayers) * Math.PI * 2;
+						const radius = 15 + Math.random() * 30;
+						otherPlayer.position.set(
+							Math.cos(angle) * radius,
+							3,
+							Math.sin(angle) * radius
+						);
+
+						otherPlayer.userData = {
+							playerId: `player_${i + 2}`,
+							name: `שחקן ${i + 2}`,
+							speed: 0.02 + Math.random() * 0.02,
+							direction: Math.random() * Math.PI * 2,
+							walkingPhase: 0,
+							isWalking: false,
+							isRunning: false,
+							targetPosition: otherPlayer.position.clone(),
+							lastUpdate: Date.now()
+						};
+
+						otherPlayers.push(otherPlayer);
+						scene.add(otherPlayer);
+						}
+						}
+
+					function createPlayerModel(color = 0x3498db) {
+						const playerModel = new THREE.Group();
+
+						const bodyGeometry = new THREE.CylinderGeometry(0.6, 0.6, 2.2);
+						const bodyMaterial = new THREE.MeshPhongMaterial({ 
+							color: color,
+							shininess: 100
+						});
+						const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+						body.position.y = 1.5;
+						body.castShadow = true;
+						playerModel.add(body);
+
+						const headGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+						const headMaterial = new THREE.MeshPhongMaterial({ color: 0xffdbac });
+						const head = new THREE.Mesh(headGeometry, headMaterial);
+						head.position.y = 3.2;
+						head.castShadow = true;
+						playerModel.add(head);
+
+						return playerModel;
+						}
+
+						function createParticleSystem() {
+							// חלקיקים מטורפים
+							const particleGeometry = new THREE.BufferGeometry();
+							const particleCount = 1000;
+							const positions = new Float32Array(particleCount * 3);
+
+							for (let i = 0; i < particleCount * 3; i++) {
+								positions[i] = (Math.random() - 0.5) * WORLD_SIZE;
+								}
+
+								particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+								const particleMaterial = new THREE.PointsMaterial({
+									color: 0xffffff,
+									size: 2,
+									transparent: true,
+									opacity: 0.6
+								});
+
+								const particleSystem = new THREE.Points(particleGeometry, particleMaterial);
+								particleSystem.position.y = 50;
+								scene.add(particleSystem);
+
+								particles.push(particleSystem);
+								}
+
+							function setupVoiceChat() {
+								if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+									const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+									recognition = new SpeechRecognition();
+									recognition.lang = 'he-IL';
+									recognition.continuous = false;
+									recognition.interimResults = false;
+
+									recognition.onresult = function(event) {
+										const command = event.results[0][0].transcript.toLowerCase();
+										handleVoiceCommand(command);
+										};
+
+										recognition.onerror = function(event) {
+											console.log('Voice error:', event.error);
+											closeVoiceChat();
+											};
+
+											recognition.onend = function() {
+												closeVoiceChat();
+												};
+								}
+									}
+
+									function handleVoiceCommand(command) {
+										console.log('פקודת קול:', command);
+
+										if (command.includes('קדימה') || command.includes('forward')) {
+											keys['KeyW'] = true;
+											setTimeout(() => keys['KeyW'] = false, 1000);
+											}
+											else if (command.includes('אחורה') || command.includes('back')) {
+		keys['KeyS'] = true;
+		setTimeout(() => keys['KeyS'] = false, 1000);
+		}
+		else if (command.includes('קפוץ') || command.includes('jump')) {
+		handleJump();
+		}
+		else if (command.includes('עצור') || command.includes('stop')) {
+		keys = {};
+		velocity.x = 0;
+		velocity.z = 0;
+		}
+		else if (command.includes('ימינה') || command.includes('right')) {
+		keys['KeyD'] = true;
+		setTimeout(() => keys['KeyD'] = false, 1000);
+		}
+		else if (command.includes('שמאלה') || command.includes('left')) {
+		keys['KeyA'] = true;
+		setTimeout(() => keys['KeyA'] = false, 1000);
+		}
+
+		document.getElementById('voiceStatus').innerHTML = `🗣️ פקודה: "${command}"`;
+		setTimeout(closeVoiceChat, 2000);
+		}
+
+		function startVoiceChat() {
+		if (recognition) {
+			document.getElementById('voiceChat').style.display = 'block';
+			document.getElementById('voiceButton').classList.add('active');
+			document.getElementById('voiceStatus').textContent = 'הפעיל';
+			isVoiceActive = true;
+			recognition.start();
+		}
+		}
+
+		function closeVoiceChat() {
+			document.getElementById('voiceChat').style.display = 'none';
+			document.getElementById('voiceButton').classList.remove('active');
+			document.getElementById('voiceStatus').textContent = 'כבוי';
+			isVoiceActive = false;
+			}
+
+			function setupMobileControls() {
+				const joystick = document.getElementById('joystick');
+				const joystickHandle = document.getElementById('joystickHandle');
+
+				function handleJoystickMove(clientX, clientY) {
+					const rect = joystick.getBoundingClientRect();
+					const centerX = rect.left + rect.width / 2;
+					const centerY = rect.top + rect.height / 2;
+
+					const deltaX = clientX - centerX;
+					const deltaY = clientY - centerY;
+					const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+					const maxDistance = 50;
+
+					if (distance <= maxDistance) {
+						mobileControls.joystick.x = deltaX / maxDistance;
+						mobileControls.joystick.y = deltaY / maxDistance;
+						joystickHandle.style.transform = `translate(${deltaX}px, ${deltaY}px)`;
+						} else {
+	const angle = Math.atan2(deltaY, deltaX);
+	const limitedX = Math.cos(angle) * maxDistance;
+	const limitedY = Math.sin(angle) * maxDistance;
+	mobileControls.joystick.x = limitedX / maxDistance;
+	mobileControls.joystick.y = limitedY / maxDistance;
+	joystickHandle.style.transform = `translate(${limitedX}px, ${limitedY}px)`;
+	}
+	mobileControls.joystick.active = true;
+	}
+
+	function resetJoystick() {
+		mobileControls.joystick.x = 0;
+		mobileControls.joystick.y = 0;
+		mobileControls.joystick.active = false;
+		joystickHandle.style.transform = 'translate(0px, 0px)';
+		}
+
+		joystick.addEventListener('touchstart', (e) => {
+			e.preventDefault();
+			handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+		});
+
+		joystick.addEventListener('touchmove', (e) => {
+			e.preventDefault();
+			if (e.touches.length > 0) {
+				handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+				}
+		});
+
+		joystick.addEventListener('touchend', resetJoystick);
+
+		// כפתורי טלפון
+		document.getElementById('jumpBtn').addEventListener('touchstart', (e) => {
+			e.preventDefault();
+			handleJump();
+		});
+
+		document.getElementById('runBtn').addEventListener('touchstart', (e) => {
+			e.preventDefault();
+			mobileControls.run = true;
+			e.target.style.transform = 'scale(0.9)';
+		});
+
+		document.getElementById('runBtn').addEventListener('touchend', (e) => {
+			e.preventDefault();
+			mobileControls.run = false;
+			e.target.style.transform = 'scale(1)';
+		});
+
+		document.getElementById('voiceBtn').addEventListener('touchstart', (e) => {
+			e.preventDefault();
+			startVoiceChat();
+		});
+		}
+
+		function setupEventListeners() {
+		document.addEventListener('keydown', (event) => {
+			keys[event.code] = true;
+
+			if (event.code === 'Space') {
+				event.preventDefault();
+				handleJump();
+				}
+
+				if (event.code === 'KeyV') {
+					startVoiceChat();
+					}
+
+					if (event.code === 'KeyC') {
+						if (isFlying) {
+							isFlying = false;
+							jumpCount = 0;
+						}
+						}
+		});
+
+		document.addEventListener('keyup', (event) => {
+			keys[event.code] = false;
+		});
+
+		document.addEventListener('mousemove', (event) => {
+			if (document.pointerLockElement === renderer.domElement) {
+				mouse.x += event.movementX * 0.002;
+				mouse.y += event.movementY * 0.002;
+				mouse.y = Math.max(-Math.PI/2, Math.min(Math.PI/2, mouse.y));
+			}
+		});
+
+		renderer.domElement.addEventListener('click', () => {
+			if (!isMobile) {
+				renderer.domElement.requestPointerLock();
+			}
+		});
+
+		window.addEventListener('resize', () => {
+			camera.aspect = window.innerWidth / window.innerHeight;
+			camera.updateProjectionMatrix();
+			renderer.setSize(window.innerWidth, window.innerHeight);
+		});
+
+		// כפתורי UI
+		document.getElementById('voiceButton').addEventListener('click', startVoiceChat);
+		document.getElementById('settingsButton').addEventListener('click', () => {
+			console.log('Settings clicked');
+		});
+		document.getElementById('mapButton').addEventListener('click', () => {
+			console.log('Map clicked');
+		});
+		}
+
+		function handleJump() {
+			if (isDead) return;
+
+			if (jumpCount === 0) {
+				velocity.y = 0.5;
+				jumpCount = 1;
+				} else if (jumpCount === 1) {
+		velocity.y = 0.8;
+		jumpCount = 2;
+		isFlying = true;
+		}
+		}
+
+		function updatePlayer() {
+		if (isDead) return;
+
+		const moveSpeed = 0.06; // איטי כמו שביקשת
+		const runMultiplier = 1.8;
+
+		isRunning = keys['ShiftLeft'] || keys['ShiftRight'] || mobileControls.run;
+		const currentSpeed = isRunning ? moveSpeed * runMultiplier : moveSpeed;
+
+		isWalking = false;
+
+		// תנועה עם ג'ויסטיק או מקלדת
+		if (isMobile && mobileControls.joystick.active) {
+			const joyX = mobileControls.joystick.x;
+			const joyY = -mobileControls.joystick.y;
+
+			if (Math.abs(joyX) > 0.1 || Math.abs(joyY) > 0.1) {
+				velocity.x += joyX * currentSpeed * 3;
+				velocity.z += joyY * currentSpeed * 3;
+				isWalking = true;
+				}
+				} else {
+	if (keys['KeyW']) {
+		velocity.x += Math.sin(mouse.x) * currentSpeed;
+		velocity.z += Math.cos(mouse.x) * currentSpeed;
+		isWalking = true;
+	}
+	if (keys['KeyS']) {
+		velocity.x -= Math.sin(mouse.x) * currentSpeed;
+		velocity.z -= Math.cos(mouse.x) * currentSpeed;
+		isWalking = true;
+		}
+		if (keys['KeyA']) {
+			velocity.x += Math.cos(mouse.x) * currentSpeed;
+			velocity.z -= Math.sin(mouse.x) * currentSpeed;
+			isWalking = true;
+			}
+			if (keys['KeyD']) {
+				velocity.x -= Math.cos(mouse.x) * currentSpeed;
+				velocity.z += Math.sin(mouse.x) * currentSpeed;
+				isWalking = true;
+				}
+				}
+
+	// כוח משיכה וטיסה
+	if (!isFlying) {
+		velocity.y -= 0.012;
+
+		if (player.position.y <= 3) {
+			player.position.y = 3;
+			velocity.y = 0;
+			jumpCount = 0;
+			}
+			} else {
+	if (keys['Space']) {
+		velocity.y += 0.025;
+	}
+	if (keys['KeyC']) {
+		velocity.y -= 0.025;
+		}
+		velocity.y *= 0.94;
+		}
+
+	// עדכון מיקום
+	player.position.x += velocity.x;
+	player.position.y += velocity.y;
+	player.position.z += velocity.z;
+
+	// חיכוך
+	velocity.x *= 0.65;
+	velocity.z *= 0.65;
+
+	// אנימציות הליכה
+	if (isWalking) {
+		walkingPhase += isRunning ? 0.2 : 0.12;
+
+		if (player.children[4] && player.children[5]) {
+			player.children[4].rotation.x = Math.sin(walkingPhase + Math.PI) * 0.3;
+			player.children[5].rotation.x = Math.sin(walkingPhase) * 0.3;
+			}
+			if (player.children[6] && player.children[7]) {
+				player.children[6].rotation.x = Math.sin(walkingPhase) * 0.4;
+				player.children[7].rotation.x = Math.sin(walkingPhase + Math.PI) * 0.4;
+				}
+				} else {
+	walkingPhase = 0;
+	if (player.children[4]) player.children[4].rotation.x = 0;
+		if (player.children[5]) player.children[5].rotation.x = 0;
+			if (player.children[6]) player.children[6].rotation.x = 0;
+				if (player.children[7]) player.children[7].rotation.x = 0;
+					}
+	}
+
+	function updateOtherPlayers() {
+		otherPlayers.forEach((otherPlayer) => {
+			const userData = otherPlayer.userData;
+			const now = Date.now();
+
+			if (now - userData.lastUpdate > 4000 + Math.random() * 5000) {
+				userData.targetPosition.set(
+					(Math.random() - 0.5) * (WORLD_SIZE * 0.4),
+					3,
+					(Math.random() - 0.5) * (WORLD_SIZE * 0.4)
+				);
+				userData.lastUpdate = now;
+				userData.isRunning = Math.random() > 0.75;
+				}
+
+				const distance = otherPlayer.position.distanceTo(userData.targetPosition);
+				if (distance > 4) {
+					userData.isWalking = true;
+
+					const direction = new THREE.Vector3()
+					.subVectors(userData.targetPosition, otherPlayer.position)
+					.normalize();
+
+					const speed = userData.isRunning ? userData.speed * 1.5 : userData.speed;
+
+					otherPlayer.position.x += direction.x * speed;
+					otherPlayer.position.z += direction.z * speed;
+					otherPlayer.position.y = 3;
+
+					userData.direction = Math.atan2(direction.x, direction.z);
+					otherPlayer.rotation.y = userData.direction;
+					} else {
+	userData.isWalking = false;
+	}
+	});
+	}
+
+	function updateCamera() {
+		if (!player) return;
+
+		const cameraDistance = 20;
+		const cameraHeight = 12;
+
+		camera.position.x = player.position.x - Math.sin(mouse.x) * cameraDistance;
+		camera.position.y = player.position.y + cameraHeight;
+		camera.position.z = player.position.z - Math.cos(mouse.x) * cameraDistance;
+
+		camera.lookAt(player.position.x, player.position.y + 2, player.position.z);
+		}
+
+		function updateParticles() {
+			particles.forEach(particleSystem => {
+				particleSystem.rotation.y += 0.001;
+
+				const positions = particleSystem.geometry.attributes.position.array;
+				for (let i = 1; i < positions.length; i += 3) {
+					positions[i] += Math.sin(Date.now() * 0.001 + i) * 0.01;
+					}
+					particleSystem.geometry.attributes.position.needsUpdate = true;
+			});
+			}
+
+			function checkBounds() {
+				const pos = player.position;
+				let inBounds = true;
+				let reason = '';
+
+				if (pos.x > WORLD_SIZE/2) {
+					inBounds = false;
+					reason = 'יצאת מזרחה מהמפה!';
+					} else if (pos.x < -WORLD_SIZE/2) {
+		inBounds = false;
+		reason = 'יצאת מערבה מהמפה!';
+		} else if (pos.z > WORLD_SIZE/2) {
+		inBounds = false;
+		reason = 'יצאת צפונה מהמפה!';
+		} else if (pos.z < -WORLD_SIZE/2) {
+		inBounds = false;
+		reason = 'יצאת דרומה מהמפה!';
+		} else if (pos.y < DEATH_Y) {
+		inBounds = false;
+		reason = 'נפלת לתהום!';
+		}
+
+		if (!inBounds && !isDead) {
+			playerDeath(reason);
+			}
+
+			return inBounds;
+			}
+
+			function playerDeath(reason) {
+		isDead = true;
+		document.getElementById('deathMessage').style.display = 'block';
+		document.getElementById('deathMessage').children[1].textContent = reason;
+
+		let countdown = 3;
+		const countdownElement = document.getElementById('countdown');
+
+		const countdownInterval = setInterval(() => {
+			countdown--;
+			countdownElement.textContent = countdown;
+
+			if (countdown <= 0) {
+				clearInterval(countdownInterval);
+				respawnPlayer();
+				}
+		}, 1000);
+		}
+
+		function respawnPlayer() {
+			player.position.set(spawnPoint.x, spawnPoint.y, spawnPoint.z);
+			velocity = { x: 0, y: 0, z: 0 };
+			isFlying = false;
+			jumpCount = 0;
+			isDead = false;
+
+			document.getElementById('deathMessage').style.display = 'none';
+			}
+
+			function updateStatus() {
+				const pos = player.position;
+				document.getElementById('position').textContent = 
+				`${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}, ${pos.z.toFixed(1)}`;
+
+				const speed = Math.sqrt(velocity.x*velocity.x + velocity.z*velocity.z);
+				document.getElementById('speed').textContent = speed.toFixed(2);
+
+				const now = Date.now();
+				gameTime = Math.floor((now - gameStartTime) / 1000);
+				document.getElementById('gameTime').textContent = formatTime(gameTime);
+
+				let status = 'על הקרקע';
+				if (isDead) status = '💀 מת';
+					else if (isFlying) status = '✈️ טיסה';
+		else if (jumpCount > 0) status = '🦘 קפיצה';
+		else if (isRunning && isWalking) status = '🏃‍♂️ ריצה';
+		else if (isWalking) status = '🚶‍♂️ הליכה';
+
+		document.getElementById('status').textContent = status;
+
+		const distanceFromCenter = Math.sqrt(pos.x*pos.x + pos.z*pos.z);
+		const maxDistance = WORLD_SIZE/2;
+		let mapStatus = 'בטוח 🟢';
+
+		if (distanceFromCenter > maxDistance * 0.7) {
+			mapStatus = '⚠️ קרוב לקצה 🟡';
+			}
+			if (distanceFromCenter > maxDistance * 0.85) {
+				mapStatus = '🚨 מסוכן! 🔴';
+				}
+
+				document.getElementById('mapBounds').textContent = mapStatus;
+				document.getElementById('playerCount').textContent = `${otherPlayers.length + 1}/10`;
+				}
+
+				function formatTime(seconds) {
+		const mins = Math.floor(seconds / 60);
+		const secs = Math.floor(seconds % 60);
+		return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+		}
+
+		function animate() {
+			requestAnimationFrame(animate);
+
+			updatePlayer();
+			updateCamera();
+			updateOtherPlayers();
+			updateParticles();
+			updateStatus();
+			checkBounds();
+
+			renderer.render(scene, camera);
+			}
+
+			// התחלת המשחק המטורף!
+			init();
+			</script>
+			</body>
+			</html>
